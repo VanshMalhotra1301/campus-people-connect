@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SITE_CONFIG } from "@/config/site";
 import { useToast } from "@/hooks/use-toast";
+import { performHardNavigation } from "@/lib/utilities/auth-redirect";
 import { signupSchema, type SignupInput } from "@/lib/validation/auth";
 import { useAuth } from "@/providers/auth-provider";
 import { AuthFeedbackBanner } from "./auth-feedback-banner";
@@ -26,14 +27,21 @@ import { PasswordStrengthMeter } from "./password-strength-meter";
 
 export function SignupForm() {
   const router = useRouter();
-  const { backendMode, signup, isUsernameAvailable, isEmailAvailable } =
-    useAuth();
+  const {
+    backendMode,
+    isReady,
+    isAuthenticated,
+    signup,
+    isUsernameAvailable,
+    isEmailAvailable,
+  } = useAuth();
   const { toast } = useToast();
 
   const [formError, setFormError] = React.useState<string | null>(null);
   const [confirmPendingNotice, setConfirmPendingNotice] = React.useState<
     string | null
   >(null);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
   const [usernameStatus, setUsernameStatus] = React.useState<
     "idle" | "available" | "taken"
   >("idle");
@@ -107,6 +115,12 @@ export function SignupForm() {
     : "idle";
   const effectiveEmailStatus = isEmailCheckable ? emailStatus : "idle";
 
+  React.useEffect(() => {
+    if (isReady && isAuthenticated && !isSubmitting && !isRedirecting) {
+      performHardNavigation(SITE_CONFIG.routes.home, router.replace);
+    }
+  }, [isReady, isAuthenticated, isSubmitting, isRedirecting, router]);
+
   const onSubmit = async (values: SignupInput) => {
     setFormError(null);
     setConfirmPendingNotice(null);
@@ -128,12 +142,13 @@ export function SignupForm() {
       return;
     }
 
+    setIsRedirecting(true);
     toast({
       title: `Welcome to VYBE, ${values.fullName.split(" ")[0]}!`,
-      description: "Let's personalize your profile in a quick onboarding flow.",
+      description: "Taking you to your home feed.",
       tone: "romance",
     });
-    router.push(SITE_CONFIG.routes.onboarding);
+    performHardNavigation(SITE_CONFIG.routes.home, router.replace);
   };
 
   return (
@@ -306,11 +321,11 @@ export function SignupForm() {
         type="submit"
         variant="primary"
         size="lg"
-        isLoading={isSubmitting}
+        isLoading={isSubmitting || isRedirecting}
         className="w-full"
       >
         <Sparkles className="h-4 w-4" aria-hidden="true" />
-        Create Account & Start Onboarding
+        Create Account
       </Button>
 
       <div className="border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-secondary)]">

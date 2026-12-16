@@ -45,6 +45,7 @@ import { STUDENT_SIDEBAR_NAV } from "@/config/navigation";
 import { SITE_CONFIG } from "@/config/site";
 import { NotificationsDropdown } from "@/features/notifications/notifications-dropdown";
 import { useToast } from "@/hooks/use-toast";
+import { performHardNavigation } from "@/lib/utilities/auth-redirect";
 import { notificationService } from "@/services/notifications/notification.service";
 import { useAuth } from "@/providers/auth-provider";
 import { useStudentUI } from "@/stores/student-ui.store";
@@ -105,9 +106,9 @@ export function TopNavbar() {
     await logout();
     toast({
       title: "Signed out",
-      description: "Your demo session has ended.",
+      description: "You have signed out cleanly.",
     });
-    router.push(SITE_CONFIG.routes.login);
+    performHardNavigation(SITE_CONFIG.routes.login, router.replace);
   };
 
   const handleSwitchAccount = async (userId: string) => {

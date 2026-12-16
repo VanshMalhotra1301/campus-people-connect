@@ -67,9 +67,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("username, display_name")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
     return NextResponse.json({
       ok: true,
       userId: data.user.id,
+      email: data.user.email ?? emailToAuth,
+      username: profileRow?.username ?? "",
+      fullName: profileRow?.display_name ?? "VYBE Member",
     });
   } catch {
     return NextResponse.json(

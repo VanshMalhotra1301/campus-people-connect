@@ -13,6 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SITE_CONFIG } from "@/config/site";
 import { useToast } from "@/hooks/use-toast";
+import {
+  performHardNavigation,
+  resolvePostAuthDestination,
+} from "@/lib/utilities/auth-redirect";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 import {
   DEMO_ACCOUNT_PASSWORD,
@@ -26,13 +30,21 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
-  const { backendMode, login, switchDemoAccount, demoAccounts } = useAuth();
+  const {
+    backendMode,
+    isReady,
+    isAuthenticated,
+    login,
+    switchDemoAccount,
+    demoAccounts,
+  } = useAuth();
   const { toast } = useToast();
 
   const [formError, setFormError] = React.useState<string | null>(null);
   const [switchingUserId, setSwitchingUserId] = React.useState<string | null>(
     null,
   );
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
 
   const {
     register,
@@ -47,11 +59,30 @@ export function LoginForm() {
     },
   });
 
-  const resolveDestination = (onboardingCompleted: boolean) => {
-    if (!onboardingCompleted) return SITE_CONFIG.routes.onboarding;
-    if (nextPath && nextPath.startsWith("/")) return nextPath;
-    return SITE_CONFIG.routes.home;
-  };
+  const destination = React.useMemo(
+    () => resolvePostAuthDestination(nextPath),
+    [nextPath],
+  );
+
+  React.useEffect(() => {
+    if (
+      isReady &&
+      isAuthenticated &&
+      !isSubmitting &&
+      !isRedirecting &&
+      !switchingUserId
+    ) {
+      performHardNavigation(destination, router.replace);
+    }
+  }, [
+    isReady,
+    isAuthenticated,
+    isSubmitting,
+    isRedirecting,
+    switchingUserId,
+    destination,
+    router,
+  ]);
 
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
@@ -61,6 +92,7 @@ export function LoginForm() {
       return;
     }
 
+    setIsRedirecting(true);
     toast({
       title: `Welcome back, ${result.data.account.fullName.split(" ")[0]}`,
       description:
@@ -69,7 +101,7 @@ export function LoginForm() {
           : "Demo session active.",
       tone: "romance",
     });
-    router.push(resolveDestination(result.data.account.onboardingCompleted));
+    performHardNavigation(destination, router.replace);
   };
 
   const handleQuickDemoLogin = async (userId: string) => {
@@ -83,12 +115,13 @@ export function LoginForm() {
       return;
     }
 
+    setIsRedirecting(true);
     toast({
       title: `Signed in as @${result.data.account.username}`,
       description: "Switched demo session cleanly.",
       tone: "romance",
     });
-    router.push(resolveDestination(result.data.account.onboardingCompleted));
+    performHardNavigation(destination, router.replace);
   };
 
   return (
@@ -168,7 +201,7 @@ export function LoginForm() {
           type="submit"
           variant="primary"
           size="lg"
-          isLoading={isSubmitting}
+          isLoading={isSubmitting || isRedirecting}
           className="w-full"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />

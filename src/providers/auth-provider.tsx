@@ -272,6 +272,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const payload = (await res.json()) as {
           ok: boolean;
           userId?: string;
+          email?: string;
+          username?: string;
+          fullName?: string;
           message?: string;
         };
 
@@ -283,47 +286,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
-        const supabase = createSupabaseBrowserClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-          return {
-            ok: false,
-            code: "INVALID_CREDENTIALS",
-            message: "Unable to establish session.",
-          };
-        }
-
-        const loaded = await supabaseProfileRepository.getCurrentUserBundle(
-          user.id,
-          user.email ?? "",
-        );
-        if (!loaded) {
-          return {
-            ok: false,
-            code: "NOT_FOUND",
-            message: "Profile initialization is still syncing.",
-          };
-        }
+        const loaded = await loadSupabaseBundle();
+        const resolvedUsername =
+          loaded?.profile.username ||
+          payload.username ||
+          input.identifier.split("@")[0] ||
+          "member";
+        const resolvedFullName =
+          loaded?.account.fullName || payload.fullName || "VYBE Member";
+        const resolvedEmail =
+          loaded?.account.email || payload.email || input.identifier;
 
         const nextSess: AuthSession = {
-          sessionId: `sb_${user.id.slice(0, 8)}`,
-          userId: user.id,
-          username: loaded.profile.username,
+          sessionId: `sb_${payload.userId.slice(0, 8)}`,
+          userId: payload.userId,
+          username: resolvedUsername,
           rememberSession: true,
-          issuedAt: user.created_at,
+          issuedAt: new Date().toISOString(),
           expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
           mode: "supabase",
         };
-        setSession(nextSess);
-        setBundle(loaded);
-        setIsReady(true);
+        if (loaded) {
+          setSession(nextSess);
+          setBundle(loaded);
+          setIsReady(true);
+        }
+
+        const fallbackAccount: UserAccount = loaded?.account ?? {
+          id: payload.userId,
+          email: resolvedEmail,
+          username: resolvedUsername,
+          fullName: resolvedFullName,
+          passwordHash: "supabase-auth-managed",
+          passwordSalt: "",
+          role: "student",
+          consents: {
+            ageConfirmed18Plus: true,
+            termsAccepted: true,
+            privacyPolicyAccepted: true,
+            datingOptIn: false,
+            acceptedAt: new Date().toISOString(),
+          },
+          onboardingCompleted: true,
+          onboardingStep: 1,
+          isDeleted: false,
+          blockedUserIds: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
 
         return {
           ok: true,
-          data: { account: loaded.account, session: nextSess },
+          data: { account: fallbackAccount, session: nextSess },
         };
       }
 
@@ -333,7 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return result;
     },
-    [backendMode, refreshSession],
+    [backendMode, loadSupabaseBundle, refreshSession],
   );
 
   const signup = React.useCallback(

@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SITE_CONFIG } from "@/config/site";
 import { useToast } from "@/hooks/use-toast";
+import { performHardNavigation } from "@/lib/utilities/auth-redirect";
 import { useAuth } from "@/providers/auth-provider";
 
 export function AccountSettingsView() {
@@ -77,11 +78,11 @@ export function AccountSettingsView() {
       onExport={exportUserDataJson}
       onDeleteAccount={async () => {
         await deleteOwnAccount();
-        router.push(SITE_CONFIG.routes.login);
+        performHardNavigation(SITE_CONFIG.routes.login, router.replace);
       }}
       onLogout={async () => {
         await logout();
-        router.push(SITE_CONFIG.routes.login);
+        performHardNavigation(SITE_CONFIG.routes.login, router.replace);
       }}
       toast={toast}
     />

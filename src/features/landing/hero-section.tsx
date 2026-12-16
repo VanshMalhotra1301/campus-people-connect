@@ -70,7 +70,7 @@ export function HeroSection() {
               </Link>
             </Button>
             <Button variant="secondary" size="lg" asChild>
-              <Link href={SITE_CONFIG.routes.home}>
+              <Link href={SITE_CONFIG.routes.home} prefetch={false}>
                 <Compass
                   className="h-4 w-4 text-[var(--accent-rose)]"
                   aria-hidden="true"

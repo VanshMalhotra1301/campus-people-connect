@@ -396,7 +396,9 @@ export function ExperienceSections() {
               </Link>
             </Button>
             <Button variant="secondary" size="lg" asChild>
-              <Link href={SITE_CONFIG.routes.home}>Explore the Experience</Link>
+              <Link href={SITE_CONFIG.routes.home} prefetch={false}>
+                Explore the Experience
+              </Link>
             </Button>
           </div>
         </div>

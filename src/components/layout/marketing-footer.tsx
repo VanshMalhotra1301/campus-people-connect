@@ -31,6 +31,7 @@ export function MarketingFooter() {
               <li>
                 <Link
                   href={SITE_CONFIG.routes.home}
+                  prefetch={false}
                   className="transition-colors hover:text-[var(--text-primary)]"
                 >
                   Campus Home Feed
@@ -39,6 +40,7 @@ export function MarketingFooter() {
               <li>
                 <Link
                   href={SITE_CONFIG.routes.discover}
+                  prefetch={false}
                   className="transition-colors hover:text-[var(--text-primary)]"
                 >
                   Discover People
@@ -47,6 +49,7 @@ export function MarketingFooter() {
               <li>
                 <Link
                   href={SITE_CONFIG.routes.confessions}
+                  prefetch={false}
                   className="transition-colors hover:text-[var(--text-primary)]"
                 >
                   Anonymous Confessions
@@ -55,6 +58,7 @@ export function MarketingFooter() {
               <li>
                 <Link
                   href={SITE_CONFIG.routes.matches}
+                  prefetch={false}
                   className="transition-colors hover:text-[var(--text-primary)]"
                 >
                   Matches & Sparks

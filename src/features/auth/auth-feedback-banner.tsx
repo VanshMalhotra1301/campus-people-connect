@@ -47,7 +47,7 @@ export function AuthFeedbackBanner({
           <p className="text-[var(--text-secondary)]">{message}</p>
           {showDashboardLink ? (
             <Button variant="primary" size="sm" className="mt-1" asChild>
-              <Link href={SITE_CONFIG.routes.home}>
+              <Link href={SITE_CONFIG.routes.home} prefetch={false}>
                 Open Student Dashboard Preview
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
