@@ -146,13 +146,16 @@ export function deterministicAvatarFromSeed(seed: string): {
   style: AvatarStyleOption["id"];
   palette: AvatarPaletteOption["id"];
 } {
+  const safeSeed = typeof seed === "string" && seed.length > 0 ? seed : "vybe";
   let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < safeSeed.length; i += 1) {
+    hash = (hash * 31 + safeSeed.charCodeAt(i)) >>> 0;
   }
+  const styleIdx = (hash >>> 0) % AVATAR_STYLES.length;
+  const paletteIdx = (hash >>> 3) % AVATAR_PALETTES.length;
   return {
-    style: AVATAR_STYLES[hash % AVATAR_STYLES.length]!.id,
-    palette: AVATAR_PALETTES[(hash >> 3) % AVATAR_PALETTES.length]!.id,
+    style: (AVATAR_STYLES[styleIdx] ?? AVATAR_STYLES[0]!).id,
+    palette: (AVATAR_PALETTES[paletteIdx] ?? AVATAR_PALETTES[0]!).id,
   };
 }
 
