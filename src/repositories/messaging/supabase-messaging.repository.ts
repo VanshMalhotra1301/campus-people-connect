@@ -1,7 +1,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
-import { getInitials } from "@/lib/utilities/formatters";
+import { getInitials, asRecord } from "@/lib/utilities/formatters";
+import { subscribeToUserRealtimeEvent } from "@/lib/supabase/user-realtime";
 import { hydrateCandidateCard } from "@/repositories/dating/supabase-dating.repository";
 import type {
   ChatConversationItem,
@@ -15,15 +16,6 @@ import type {
   MessagingPrivacySettings,
   ReportReasonType,
 } from "@/types";
-
-type JsonRecord = Record<string, unknown>;
-
-function asRecord(val: unknown): JsonRecord {
-  if (val && typeof val === "object" && !Array.isArray(val)) {
-    return val as JsonRecord;
-  }
-  return {};
-}
 
 function mapReactionArray(raw: unknown): MessageReactionSummary[] {
   if (!Array.isArray(raw)) return [];
@@ -604,21 +596,20 @@ export class SupabaseMessagingRepository {
     userId: string,
     onEvent: () => void,
   ): () => void {
-    const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`user:${userId}`, {
-        config: { private: true },
-      })
-      .on("broadcast", { event: "inbox_update" }, () => {
-        onEvent();
-      })
-      .on("broadcast", { event: "request_change" }, () => {
-        onEvent();
-      })
-      .subscribe();
+    const unsubInbox = subscribeToUserRealtimeEvent(
+      userId,
+      "inbox_update",
+      onEvent,
+    );
+    const unsubReq = subscribeToUserRealtimeEvent(
+      userId,
+      "request_change",
+      onEvent,
+    );
 
     return () => {
-      void supabase.removeChannel(channel);
+      unsubInbox();
+      unsubReq();
     };
   }
 }

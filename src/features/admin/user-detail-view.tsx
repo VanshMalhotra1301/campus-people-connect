@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { getInitials } from "@/lib/utilities/formatters";
 import { useAdminSession } from "@/providers/admin-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { adminService } from "@/services/admin/admin.service";
 import type { AdminUserDetail } from "@/types";
 

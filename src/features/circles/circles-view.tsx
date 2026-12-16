@@ -48,7 +48,7 @@ import {
   STORY_BG_STYLES,
 } from "@/lib/validation/social";
 import { useAuth } from "@/providers/auth-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { supabaseSocialRepository } from "@/repositories/social/supabase-social.repository";
 import { socialFeedService } from "@/services/feed/feed.service";
 import { socialService } from "@/services/social/social.service";

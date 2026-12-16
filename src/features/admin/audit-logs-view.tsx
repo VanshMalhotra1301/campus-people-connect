@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utilities/cn";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { adminService } from "@/services/admin/admin.service";
 import type { AdminAuditLogOverview } from "@/types";
 

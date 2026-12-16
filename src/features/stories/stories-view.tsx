@@ -49,7 +49,7 @@ import {
   STORY_KINDS,
 } from "@/lib/validation/social";
 import { useAuth } from "@/providers/auth-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { socialService } from "@/services/social/social.service";
 import type {
   StoryAnalyticsView,

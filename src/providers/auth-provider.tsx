@@ -96,43 +96,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [demoAccounts, setDemoAccounts] = React.useState<DemoAccountSummary[]>(
     [],
   );
+  const inFlightBundleRef = React.useRef<Promise<UserBundle | null> | null>(
+    null,
+  );
 
-  const loadSupabaseBundle = React.useCallback(async () => {
-    const supabase = createSupabaseBrowserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setSession(null);
-      setBundle(null);
-      setIsReady(true);
-      return;
+  const loadSupabaseBundle = React.useCallback(async (): Promise<UserBundle | null> => {
+    if (inFlightBundleRef.current) {
+      return inFlightBundleRef.current;
     }
 
-    const userBundle = await supabaseProfileRepository.getCurrentUserBundle(
-      user.id,
-      user.email ?? "",
-    );
+    const task = (async () => {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
 
-    if (!userBundle || userBundle.account.isDeleted) {
-      setSession(null);
-      setBundle(null);
-      setIsReady(true);
-      return;
-    }
+        if (!user) {
+          setSession(null);
+          setBundle(null);
+          return null;
+        }
 
-    setSession({
-      sessionId: `sb_${user.id.slice(0, 8)}`,
-      userId: user.id,
-      username: userBundle.profile.username,
-      rememberSession: true,
-      issuedAt: user.created_at,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      mode: "supabase",
-    });
-    setBundle(userBundle);
-    setIsReady(true);
+        const userBundle = await supabaseProfileRepository.getCurrentUserBundle(
+          user.id,
+          user.email ?? "",
+        );
+
+        if (!userBundle || userBundle.account.isDeleted) {
+          setSession(null);
+          setBundle(null);
+          return null;
+        }
+
+        setSession({
+          sessionId: `sb_${user.id.slice(0, 8)}`,
+          userId: user.id,
+          username: userBundle.profile.username,
+          rememberSession: true,
+          issuedAt: user.created_at,
+          expiresAt: new Date(
+            Date.now() + 7 * 24 * 60 * 60 * 1000,
+          ).toISOString(),
+          mode: "supabase",
+        });
+        setBundle(userBundle);
+        return userBundle;
+      } catch {
+        setSession(null);
+        setBundle(null);
+        return null;
+      } finally {
+        setIsReady(true);
+        inFlightBundleRef.current = null;
+      }
+    })();
+
+    inFlightBundleRef.current = task;
+    return task;
   }, []);
 
   const refreshSession = React.useCallback(async () => {
@@ -175,42 +196,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (backendMode === "supabase") {
       const supabase = createSupabaseBrowserClient();
-      void supabase.auth.getUser().then(async ({ data: { user } }) => {
-        if (cancelled) return;
-        if (!user) {
-          setSession(null);
-          setBundle(null);
-          setIsReady(true);
-          return;
-        }
-        const userBundle = await supabaseProfileRepository.getCurrentUserBundle(
-          user.id,
-          user.email ?? "",
-        );
-        if (cancelled) return;
-        if (!userBundle || userBundle.account.isDeleted) {
-          setSession(null);
-          setBundle(null);
-          setIsReady(true);
-          return;
-        }
-        setSession({
-          sessionId: `sb_${user.id.slice(0, 8)}`,
-          userId: user.id,
-          username: userBundle.profile.username,
-          rememberSession: true,
-          issuedAt: user.created_at,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          mode: "supabase",
-        });
-        setBundle(userBundle);
-        setIsReady(true);
-      });
+      void loadSupabaseBundle();
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-        if (cancelled) return;
+      } = supabase.auth.onAuthStateChange((event, nextSession) => {
+        if (cancelled || event === "INITIAL_SESSION") return;
         if (!nextSession?.user) {
           setSession(null);
           setBundle(null);
@@ -433,11 +424,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
-        await refreshSession();
-        const loaded = await supabaseProfileRepository.getCurrentUserBundle(
-          data.user.id,
-          data.user.email ?? input.email,
-        );
+        const loaded = await loadSupabaseBundle();
 
         const nextSess: AuthSession = {
           sessionId: `sb_${data.user.id.slice(0, 8)}`,
@@ -486,7 +473,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return result;
     },
-    [backendMode, refreshSession],
+    [backendMode, loadSupabaseBundle, refreshSession],
   );
 
   const logout = React.useCallback(async () => {

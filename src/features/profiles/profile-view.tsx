@@ -24,11 +24,13 @@ export function ProfileView() {
     "followers" | "following" | null
   >(null);
 
+  const profileUserId = profile?.userId;
+
   React.useEffect(() => {
-    if (backendMode !== "supabase" || !profile) return;
+    if (backendMode !== "supabase" || !profileUserId) return;
     let active = true;
     socialService
-      .getPostsByUser(profile.userId, profile.userId, 15)
+      .getPostsByUser(profileUserId, profileUserId, 15)
       .then((list) => {
         if (active) setPosts(list);
       })
@@ -36,7 +38,7 @@ export function ProfileView() {
     return () => {
       active = false;
     };
-  }, [backendMode, profile]);
+  }, [backendMode, profileUserId]);
 
   if (!profile || !privateProfile) {
     return (
@@ -57,11 +59,18 @@ export function ProfileView() {
 
   const handleCopyProfileLink = async () => {
     const shareUrl = `${window.location.origin}${SITE_CONFIG.routes.profile}/${profile.username}`;
-    await navigator.clipboard.writeText(shareUrl);
-    toast({
-      title: "Profile link copied",
-      description: `Share @${profile.username} across VYBE.`,
-    });
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({
+        title: "Profile link copied",
+        description: `Share @${profile.username} across VYBE.`,
+      });
+    } catch {
+      toast({
+        title: "Copy blocked by browser",
+        description: shareUrl,
+      });
+    }
   };
 
   return (

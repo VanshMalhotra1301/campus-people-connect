@@ -38,6 +38,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ReportDialog } from "@/features/moderation/report-modal";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utilities/cn";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { formatCompactCount } from "@/lib/utilities/formatters";
 import { useAuth } from "@/providers/auth-provider";
 import { socialFeedService } from "@/services/feed/feed.service";
@@ -55,17 +56,6 @@ const REACTION_OPTIONS: Array<{
   { type: "spark", label: "Spark", icon: Sparkles },
   { type: "laugh", label: "Laugh", icon: Laugh },
 ];
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.max(1, Math.floor(diffMs / 60_000));
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
-}
 
 interface SocialPostCardProps {
   post: SocialPostView;
@@ -215,7 +205,7 @@ export function SocialPostCard({
                 {post.author.displayName}
               </Link>
               <span className="text-xs text-[var(--text-muted)]">
-                @{post.author.username} • {formatRelativeTime(post.createdAt)}
+                @{post.author.username} • {formatRelativeLabel(post.createdAt)}
               </span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">

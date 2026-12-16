@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAdminSession } from "@/providers/admin-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { adminService } from "@/services/admin/admin.service";
 import type { AdminRbacOverview, AdminRoleKey } from "@/types";
 

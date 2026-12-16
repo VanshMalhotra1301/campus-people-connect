@@ -285,38 +285,44 @@ export class SupabaseProfileRepository {
         .map((name) => ({ name, isCustom: true })),
     ];
 
-    await supabase
+    const { error: delErr } = await supabase
       .from("profile_interests")
       .delete()
       .eq("profile_id", userId);
+    if (delErr) throw new Error(delErr.message);
 
     if (desired.length === 0) return;
 
-    const { data: existingInterests } = await supabase
+    const { data: existingInterests, error: lookupErr } = await supabase
       .from("interests")
       .select("id, name")
       .in(
         "name",
         desired.map((d) => d.name),
       );
+    if (lookupErr) throw new Error(lookupErr.message);
 
     const idByName = new Map(
       (existingInterests ?? []).map((row) => [row.name.toLowerCase(), row.id]),
     );
 
-    for (const item of desired) {
-      if (!idByName.has(item.name.toLowerCase())) {
-        const { data: created } = await supabase
-          .from("interests")
-          .insert({
+    const missing = desired.filter(
+      (item) => !idByName.has(item.name.toLowerCase()),
+    );
+    if (missing.length > 0) {
+      const { data: createdRows, error: upsertErr } = await supabase
+        .from("interests")
+        .upsert(
+          missing.map((item) => ({
             name: item.name,
             category: item.isCustom ? "Custom" : "General",
-          })
-          .select("id, name")
-          .maybeSingle();
-        if (created) {
-          idByName.set(created.name.toLowerCase(), created.id);
-        }
+          })),
+          { onConflict: "name" },
+        )
+        .select("id, name");
+      if (upsertErr) throw new Error(upsertErr.message);
+      for (const created of createdRows ?? []) {
+        idByName.set(created.name.toLowerCase(), created.id);
       }
     }
 
@@ -337,13 +343,20 @@ export class SupabaseProfileRepository {
       );
 
     if (joins.length > 0) {
-      await supabase.from("profile_interests").insert(joins);
+      const { error: joinErr } = await supabase
+        .from("profile_interests")
+        .insert(joins);
+      if (joinErr) throw new Error(joinErr.message);
     }
   }
 
   private async syncPrompts(userId: string, prompts: ProfilePrompt[]) {
     const supabase = createSupabaseBrowserClient();
-    await supabase.from("profile_prompts").delete().eq("user_id", userId);
+    const { error: delErr } = await supabase
+      .from("profile_prompts")
+      .delete()
+      .eq("user_id", userId);
+    if (delErr) throw new Error(delErr.message);
 
     const rows = prompts
       .filter((p) => p.answer.trim().length > 0)
@@ -355,7 +368,10 @@ export class SupabaseProfileRepository {
       }));
 
     if (rows.length > 0) {
-      await supabase.from("profile_prompts").insert(rows);
+      const { error: insErr } = await supabase
+        .from("profile_prompts")
+        .insert(rows);
+      if (insErr) throw new Error(insErr.message);
     }
   }
 

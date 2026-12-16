@@ -26,7 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utilities/cn";
 import { getInitials } from "@/lib/utilities/formatters";
 import { useAuth } from "@/providers/auth-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { notificationService } from "@/services/notifications/notification.service";
 import type {
   NotificationCategory,

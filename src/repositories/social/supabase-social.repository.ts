@@ -1,6 +1,7 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/supabase/database.types";
 import { getInitials } from "@/lib/utilities/formatters";
+import { subscribeToUserRealtimeEvent } from "@/lib/supabase/user-realtime";
 import { fetchPollsMap } from "@/repositories/posts/supabase-post.repository";
 import type {
   CampusEventAttendee,
@@ -310,20 +311,7 @@ export class SupabaseSocialRepository {
   }
 
   subscribeToUserNotifications(userId: string, onSignal: () => void): () => void {
-    const supabase = createSupabaseBrowserClient();
-    const channel = supabase.channel(`user:${userId}`, {
-      config: { private: true },
-    });
-
-    channel
-      .on("broadcast", { event: "notification_created" }, () => {
-        onSignal();
-      })
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+    return subscribeToUserRealtimeEvent(userId, "notification_created", onSignal);
   }
 
   // -------------------------------------------------------------------------

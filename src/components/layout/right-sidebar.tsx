@@ -29,8 +29,10 @@ export function RightSidebar() {
   const [pendingFollowIds, setPendingFollowIds] = React.useState<string[]>([]);
   const [followedIds, setFollowedIds] = React.useState<string[]>([]);
 
+  const viewerUserId = session?.userId;
+
   React.useEffect(() => {
-    if (backendMode !== "supabase" || !session) return;
+    if (backendMode !== "supabase" || !viewerUserId) return;
     let active = true;
 
     Promise.all([
@@ -51,7 +53,7 @@ export function RightSidebar() {
     return () => {
       active = false;
     };
-  }, [backendMode, session]);
+  }, [backendMode, viewerUserId]);
 
   const handleFollowSuggestion = async (person: FollowSuggestionItem) => {
     setPendingFollowIds((prev) => [...prev, person.id]);

@@ -111,6 +111,11 @@ export function MessagesView({
     }
   }, [filter, searchQuery]);
 
+  const reloadConversationsRef = React.useRef(reloadConversations);
+  React.useEffect(() => {
+    reloadConversationsRef.current = reloadConversations;
+  }, [reloadConversations]);
+
   React.useEffect(() => {
     let active = true;
     messagingService
@@ -141,13 +146,13 @@ export function MessagesView({
 
     void messagingService.pingPresence().catch(() => {});
     const unsubInbox = messagingService.subscribeToUserInbox(userId, () => {
-      void reloadConversations();
+      void reloadConversationsRef.current();
     });
     return () => {
       active = false;
       unsubInbox();
     };
-  }, [userId, reloadConversations]);
+  }, [userId]);
 
   return (
     <div className="grid min-h-[76vh] gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
@@ -410,6 +415,10 @@ function ActiveConversationPane({
     null,
   );
   const sendTypingFnRef = React.useRef<(isTyping: boolean) => void>(() => {});
+  const onInboxMutatedRef = React.useRef(onInboxMutated);
+  React.useEffect(() => {
+    onInboxMutatedRef.current = onInboxMutated;
+  }, [onInboxMutated]);
 
   const scrollToBottom = React.useCallback(() => {
     const el = listContainerRef.current;
@@ -420,6 +429,7 @@ function ActiveConversationPane({
   // Load initial thread via async .then() inside useEffect (clean under React 19 lint)
   React.useEffect(() => {
     let active = true;
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
     messagingService
       .getThread({
         conversationId,
@@ -434,13 +444,13 @@ function ActiveConversationPane({
         setHasMore(res.hasMore);
         setNextCursor(res.nextCursor);
         setLoading(false);
-        setTimeout(scrollToBottom, 50);
+        scrollTimer = setTimeout(scrollToBottom, 50);
 
         const latest = res.messages[res.messages.length - 1];
         if (latest) {
           void messagingService
             .markRead(conversationId, latest.id)
-            .then(() => onInboxMutated())
+            .then(() => onInboxMutatedRef.current())
             .catch(() => {});
         }
       })
@@ -454,11 +464,13 @@ function ActiveConversationPane({
 
     return () => {
       active = false;
+      if (scrollTimer) clearTimeout(scrollTimer);
     };
-  }, [conversationId, threadSearch, scrollToBottom, onInboxMutated]);
+  }, [conversationId, threadSearch, scrollToBottom]);
 
   // Private Realtime Channel Subscription (Messages, Reactions, Read Receipts, Typing Broadcast, Presence)
   React.useEffect(() => {
+    let incomingScrollTimer: ReturnType<typeof setTimeout> | null = null;
     const sub = messagingService.subscribeToConversation({
       conversationId,
       userId,
@@ -479,20 +491,37 @@ function ActiveConversationPane({
                 : m,
             );
           }
-          // Replace optimistic draft cleanly when our broadcast confirms before/after RPC
+
+          if (incoming.senderId === userId) {
+            const pendingIdx = prev.findIndex(
+              (m) =>
+                m.id.startsWith("optimistic-") &&
+                m.senderId === userId &&
+                m.content === incoming.content &&
+                m.messageType === incoming.messageType,
+            );
+            if (pendingIdx !== -1) {
+              return prev.map((m, idx) =>
+                idx === pendingIdx
+                  ? { ...incoming, optimisticState: "delivered" }
+                  : m,
+              );
+            }
+          }
+
           return [...prev, incoming];
         });
 
         if (incoming.senderId && incoming.senderId !== userId) {
           void messagingService
             .markRead(conversationId, incoming.id)
-            .then(() => onInboxMutated())
+            .then(() => onInboxMutatedRef.current())
             .catch(() => {});
           setPeerTyping(false);
         } else {
-          onInboxMutated();
+          onInboxMutatedRef.current();
         }
-        setTimeout(scrollToBottom, 40);
+        incomingScrollTimer = setTimeout(scrollToBottom, 40);
       },
       onReactionEvent({ messageId, userId: actorId, reaction, op }) {
         setMessages((prev) =>
@@ -555,6 +584,7 @@ function ActiveConversationPane({
     sendTypingFnRef.current = sub.sendTyping;
 
     return () => {
+      if (incomingScrollTimer) clearTimeout(incomingScrollTimer);
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       if (peerTypingResetRef.current) clearTimeout(peerTypingResetRef.current);
       sub.sendTyping(false);
@@ -564,7 +594,6 @@ function ActiveConversationPane({
     conversationId,
     userId,
     messagingSettings?.showOnlinePresence,
-    onInboxMutated,
     scrollToBottom,
   ]);
 
@@ -585,6 +614,11 @@ function ActiveConversationPane({
       });
       setHasMore(older.hasMore);
       setNextCursor(older.nextCursor);
+    } catch (err) {
+      toast({
+        title: "Could not load older messages",
+        description: err instanceof Error ? err.message : "Try scrolling again.",
+      });
     } finally {
       setLoadingOlder(false);
     }

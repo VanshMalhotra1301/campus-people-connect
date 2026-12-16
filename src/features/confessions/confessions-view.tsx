@@ -155,6 +155,11 @@ export function ConfessionsView({
       });
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
+    } catch (err) {
+      toast({
+        title: "Could not load older confessions",
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
     } finally {
       setLoadingMore(false);
     }
@@ -193,10 +198,14 @@ export function ConfessionsView({
         reactionType,
         confession.viewerReaction,
       );
-    } catch {
+    } catch (err) {
       setItems((prev) =>
         prev.map((item) => (item.id === confession.id ? confession : item)),
       );
+      toast({
+        title: "Could not save reaction",
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -221,10 +230,14 @@ export function ConfessionsView({
       toast({
         title: nextBookmarked ? "Confession saved" : "Removed from saved",
       });
-    } catch {
+    } catch (err) {
       setItems((prev) =>
         prev.map((item) => (item.id === confession.id ? confession : item)),
       );
+      toast({
+        title: "Could not update saved state",
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

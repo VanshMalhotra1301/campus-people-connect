@@ -142,16 +142,6 @@ export class SupabasePostRepository {
           university_name,
           department
         ),
-        privacy:user_privacy_settings!left (
-          college_visibility
-        ),
-        media:post_media (
-          id,
-          storage_path,
-          mime_type,
-          size_bytes,
-          position
-        ),
         reactions:post_reactions (
           user_id,
           reaction_type
@@ -160,7 +150,8 @@ export class SupabasePostRepository {
           user_id
         ),
         comments:post_comments (
-          id
+          id,
+          deleted_at
         ),
         hashtags:post_hashtags (
           hashtag:hashtags (
@@ -247,8 +238,12 @@ export class SupabasePostRepository {
           (b) => b.user_id === viewerUserId,
         );
 
-        const commentRows =
-          (row.comments as unknown as Array<{ id: string }>) ?? [];
+        const commentRows = (
+          (row.comments as unknown as Array<{
+            id: string;
+            deleted_at: string | null;
+          }>) ?? []
+        ).filter((c) => !c.deleted_at);
 
         const hashtagRows =
           (row.hashtags as unknown as Array<{
@@ -350,19 +345,26 @@ export class SupabasePostRepository {
         ),
       );
 
-      for (const tag of cleanTags) {
-        await supabase
+      if (cleanTags.length > 0) {
+        const { data: tagRows, error: tagError } = await supabase
           .from("hashtags")
-          .upsert({ name: tag }, { onConflict: "name" });
-        const { data: tagRow } = await supabase
-          .from("hashtags")
-          .select("id")
-          .eq("name", tag)
-          .maybeSingle();
-        if (tagRow) {
-          await supabase
+          .upsert(
+            cleanTags.map((name) => ({ name })),
+            { onConflict: "name" },
+          )
+          .select("id");
+        if (tagError) throw new Error(tagError.message);
+
+        if (tagRows && tagRows.length > 0) {
+          const { error: joinError } = await supabase
             .from("post_hashtags")
-            .insert({ post_id: postId, hashtag_id: tagRow.id });
+            .insert(
+              tagRows.map((tagRow) => ({
+                post_id: postId,
+                hashtag_id: tagRow.id,
+              })),
+            );
+          if (joinError) throw new Error(joinError.message);
         }
       }
 

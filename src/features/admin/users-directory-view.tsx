@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utilities/cn";
 import { getInitials } from "@/lib/utilities/formatters";
 import { useAdminSession } from "@/providers/admin-provider";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { adminService } from "@/services/admin/admin.service";
 import type { AdminUserFilter, AdminUserSummary } from "@/types";
 

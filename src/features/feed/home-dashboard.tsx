@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SITE_CONFIG } from "@/config/site";
 import { ProfileCompletionCard } from "@/features/profiles/profile-completion-card";
 import { StoriesRow } from "@/features/stories/stories-row";
+import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/providers/auth-provider";
 import { filterPostsByTabAndQuery } from "@/services/feed.service";
 import { socialFeedService } from "@/services/feed/feed.service";
@@ -50,6 +51,7 @@ export function HomeDashboard({
     privateProfile,
     account,
   } = useAuth();
+  const { toast } = useToast();
   const {
     posts: demoPosts,
     activeSocialTab,
@@ -149,10 +151,15 @@ export function HomeDashboard({
       });
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
+    } catch (err) {
+      toast({
+        title: "Could not load more posts",
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
     } finally {
       setLoadingMore(false);
     }
-  }, [backendMode, session, hasMore, cursor, loadingMore, activeSocialTab, searchQuery]);
+  }, [backendMode, session, hasMore, cursor, loadingMore, activeSocialTab, searchQuery, toast]);
 
   // Infinite scroll observer
   React.useEffect(() => {

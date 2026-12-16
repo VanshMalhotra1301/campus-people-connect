@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utilities/cn";
-import { formatRelativeLabel } from "@/repositories/dating/supabase-dating.repository";
+import { formatRelativeLabel } from "@/lib/utilities/formatters";
 import { useAdminSession } from "@/providers/admin-provider";
 import { adminService } from "@/services/admin/admin.service";
 import type { AdminCommandCentreData } from "@/types";

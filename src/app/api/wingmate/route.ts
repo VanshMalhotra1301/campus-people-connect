@@ -1,18 +1,29 @@
-import { NextResponse } from "next/server";
+import { apiErrorResponse, apiJsonResponse } from "@/lib/api/responses";
+import { getServerBackendMode } from "@/lib/config/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { wingmateRequestSchema } from "@/lib/validation/messaging";
 import { generateDemoWingmateSuggestions } from "@/services/wingmate/wingmate.service";
 
 export async function POST(request: Request) {
   try {
+    if (getServerBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        return apiErrorResponse("Authentication required.", 401);
+      }
+    }
+
     const raw = await request.json();
     const parsed = wingmateRequestSchema.safeParse(raw);
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          error:
-            parsed.error.issues[0]?.message ?? "Invalid Wingmate request input",
-        },
-        { status: 400 },
+      return apiErrorResponse(
+        parsed.error.issues[0]?.message ?? "Invalid Wingmate request input",
+        400,
       );
     }
 
@@ -25,11 +36,11 @@ export async function POST(request: Request) {
     };
 
     const payload = generateDemoWingmateSuggestions(safeInput);
-    return NextResponse.json(payload);
+    return apiJsonResponse(payload, 200);
   } catch {
-    return NextResponse.json(
-      { error: "Unable to prepare Wingmate suggestions right now." },
-      { status: 500 },
+    return apiErrorResponse(
+      "Unable to prepare Wingmate suggestions right now.",
+      500,
     );
   }
 }

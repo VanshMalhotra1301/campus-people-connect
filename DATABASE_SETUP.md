@@ -13,7 +13,7 @@ VYBE runs on PostgreSQL managed by Supabase using additive, version-controlled S
 5. `20261216110000_dating_engine_schema.sql` & `20261216110100_dating_rls_and_matching.sql` — Dating preferences, swipes, transactional mutual match RPC, secret likes, compliments, blind matches.
 6. `20261216120000_messaging_text_first_schema.sql` & `20261216120100_messaging_rls_realtime_and_rpcs.sql` — Text-first migration audit cleanup, private conversations, members, requests, messages, reactions, message reports, private Realtime authorization.
 7. `20261216130000_phase6_social_core_schema.sql` & `20261216130100_phase6_rls_and_rpcs.sql` — Following/follow requests, Close Friends, 24h text Stories, Notifications Centre, Campus Circles, Campus Events, universal search helpers.
-8. `20261216140000_admin_rbac_schema.sql`, `20261216140100_admin_rbac_rls_and_rpcs.sql`, `20261216140200_admin_audit_fk_immutability.sql`, `20261216150000_fix_multitable_triggers.sql` — Admin roles, granular permissions, appeals, restrictions, investigations, announcements, settings, feature flags, privacy requests, error logs, append-only audit triggers, multi-table trigger safety, and admin RPCs.
+8. `20261216140000_admin_rbac_schema.sql`, `20261216140100_admin_rbac_rls_and_rpcs.sql`, `20261216140200_admin_audit_fk_immutability.sql`, `20261216150000_fix_multitable_triggers.sql`, `20261216150100_concurrency_and_index_hardening.sql` — Admin roles, granular permissions, appeals, restrictions, investigations, announcements, settings, feature flags, privacy requests, error logs, append-only audit triggers, multi-table trigger safety, concurrency locks, performance indexes, and admin RPCs.
 
 ---
 
